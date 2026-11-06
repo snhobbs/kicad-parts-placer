@@ -4,9 +4,10 @@ kicad_parts_placer: Place parts programatically
 
 import copy
 import logging
-from enum import Enum, IntEnum
-from typing import Any, TypeAlias
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
+from dataclasses import replace
+from enum import Enum
+from enum import IntEnum
 
 _log = logging.getLogger(__name__)
 
@@ -134,7 +135,10 @@ def check_input_valid(components_df):
     return len(errors) == 0, errors
 
 
-class FLIP_DIRECTION(IntEnum):
+_KICAD_FLIP_DIRECTION_API = 9
+
+
+class FlipDirection(IntEnum):
     LEFT_RIGHT = 0  # , ///< Flip left to right (around the Y axis)
     TOP_BOTTOM = 1  #  ///< Flip top to bottom (around the X axis)
 
@@ -168,8 +172,8 @@ def flip_module(
     ):
         _log.debug(f"Flip {ref_des}")
         kwargs = {"aFlipLeftRight": True}
-        if pcbnew.Version()[0] == "9":
-            kwargs = {"aFlipDirection": int(FLIP_DIRECTION.TOP_BOTTOM)}
+        if int(pcbnew.Version().split(".")[0]) >= _KICAD_FLIP_DIRECTION_API:
+            kwargs = {"aFlipDirection": int(FlipDirection.TOP_BOTTOM)}
 
         module.Flip(module.GetCenter(), **kwargs)
 
@@ -284,7 +288,9 @@ def mirror_parts(
     components_df,
     origin: tuple[float, float] = (0, 0),
 ) -> BoardType:
-    mirrored = [replace(c, x=-c.x) for c in _as_rows(components_df)]  # dataclasses.replace
+    mirrored = [
+        replace(c, x=-c.x) for c in _as_rows(components_df)
+    ]  # dataclasses.replace
     return place_parts(board, mirrored, origin)
 
 
